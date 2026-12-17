@@ -4,6 +4,41 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { GiDoubleDragon } from "react-icons/gi";
 
+export type NavLang = "fr" | "en";
+
+const labels = {
+  fr: {
+    character: "Personnage",
+    quiz: "Répondre au quiz",
+    build: "Construire",
+    monsters: "Monstres",
+    shops: "Magasins",
+    weapons: "Armes",
+    armors: "Armures",
+    account: "Mon compte",
+    dashboard: "Dashboard",
+    logout: "Déconnexion",
+    login: "Se connecter",
+    menu: "Ouvrir le menu",
+    language: "Langue",
+  },
+  en: {
+    character: "Character",
+    quiz: "Take the quiz",
+    build: "Build",
+    monsters: "Monsters",
+    shops: "Shops",
+    weapons: "Weapons",
+    armors: "Armor",
+    account: "My account",
+    dashboard: "Dashboard",
+    logout: "Log out",
+    login: "Sign in",
+    menu: "Toggle menu",
+    language: "Language",
+  },
+};
+
 type NavigationItem = {
   name: string;
   href: string;
@@ -21,36 +56,38 @@ type Category = {
 function buildNavigation(
   isAuthenticated: boolean,
   onLogout: () => void,
-  loginUrl: string
+  loginUrl: string,
+  lang: NavLang
 ) {
+  const l = labels[lang];
   const commonCategories: Category[] = [
     {
-      title: "Personnage",
+      title: l.character,
       items: [
-        { name: "Répondre au quiz", href: "/character-quiz" },
-        { name: "Construire", href: "/character/edit" },
+        { name: l.quiz, href: "/character-quiz" },
+        { name: l.build, href: "/character/edit" },
       ],
     },
-    { title: "Monstres", href: "/monsters" },
+    { title: l.monsters, href: "/monsters" },
     {
-      title: "Magasins",
+      title: l.shops,
       items: [
-        { name: "Armes", href: "/weapons" },
-        { name: "Armures", href: "/armors" },
+        { name: l.weapons, href: "/weapons" },
+        { name: l.armors, href: "/armors" },
       ],
     },
   ];
 
   const accountCategory: Category = isAuthenticated
     ? {
-        title: "Mon compte",
+        title: l.account,
         items: [
-          { name: "Dashboard", href: "/dashboard" },
-          { name: "Déconnexion", href: "#", onClick: onLogout },
+          { name: l.dashboard, href: "/dashboard" },
+          { name: l.logout, href: "#", onClick: onLogout },
         ],
       }
     : {
-        title: "Se connecter",
+        title: l.login,
         href: loginUrl,
         external: true,
       };
@@ -61,12 +98,17 @@ function buildNavigation(
 type NavigationClientProps = {
   isAuthenticated: boolean;
   loginUrl: string;
+  lang?: NavLang;
+  variant?: "default" | "landing";
 };
 
 export default function NavigationClient({
   isAuthenticated,
   loginUrl,
+  lang = "fr",
+  variant = "default",
 }: NavigationClientProps) {
+  const landing = variant === "landing";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
@@ -75,24 +117,39 @@ export default function NavigationClient({
     window.location.href = "/api/auth/logout";
   };
 
-  const categories = buildNavigation(isAuthenticated, handleLogout, loginUrl);
+  const categories = buildNavigation(
+    isAuthenticated,
+    handleLogout,
+    loginUrl,
+    lang
+  );
 
   const toggleDropdown = (title: string) =>
     setActiveDropdown(activeDropdown === title ? null : title);
 
   return (
     <nav
-      className="bg-gradient-to-r from-red-900 to-red-700 text-white shadow-lg"
+      className={
+        landing
+          ? "landing-nav relative z-20 bg-night font-body text-bone"
+          : "bg-gradient-to-r from-red-900 to-red-700 text-white shadow-lg"
+      }
       role="navigation"
     >
       <div className="container mx-auto px-4">
         <div className="flex justify-between items-center py-4">
           <Link href="/" className="flex items-center space-x-2">
             <GiDoubleDragon className="h-8 w-8 text-white" aria-hidden="true" />
-            <span className="text-2xl font-bold">D&D craft</span>
+            <span
+              className={
+                landing ? "font-display text-3xl" : "text-2xl font-bold"
+              }
+            >
+              D&D craft
+            </span>
           </Link>
 
-          <div className="hidden md:flex space-x-4">
+          <div className="hidden md:flex items-center space-x-4">
             {categories.map((category) => (
               <div key={category.title} className="relative group">
                 <DesktopMenuItem
@@ -101,13 +158,16 @@ export default function NavigationClient({
                 />
               </div>
             ))}
+            {landing ? <LangSwitch lang={lang} label={labels[lang].language} /> : null}
           </div>
 
+          <div className="flex items-center gap-2 md:hidden">
+          {landing ? <LangSwitch lang={lang} label={labels[lang].language} /> : null}
           <button
-            className="md:hidden text-white"
+            className="flex h-11 w-11 items-center justify-center text-white"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-expanded={mobileMenuOpen}
-            aria-label="Toggle menu"
+            aria-label={labels[lang].menu}
           >
             <svg
               className="h-6 w-6"
@@ -127,6 +187,7 @@ export default function NavigationClient({
               />
             </svg>
           </button>
+          </div>
         </div>
 
         <MobileMenu
@@ -137,6 +198,31 @@ export default function NavigationClient({
         />
       </div>
     </nav>
+  );
+}
+
+function LangSwitch({ lang, label }: { lang: NavLang; label: string }) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex rounded-full bg-white/10 p-1 text-sm font-medium"
+    >
+      {(["fr", "en"] as const).map((code) => (
+        <a
+          key={code}
+          href={`/?lang=${code}`}
+          hrefLang={code}
+          lang={code}
+          aria-current={code === lang ? "true" : undefined}
+          className={`flex h-9 min-w-11 items-center justify-center rounded-full px-3 uppercase transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ember ${
+            code === lang ? "bg-bone text-night" : "text-bone hover:bg-white/10"
+          }`}
+        >
+          {code}
+        </a>
+      ))}
+    </div>
   );
 }
 

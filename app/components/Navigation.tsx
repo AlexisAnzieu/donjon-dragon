@@ -1,10 +1,16 @@
 import { cookies } from "next/headers";
 import { errors } from "jose";
-import NavigationClient from "./navigation-client";
+import NavigationClient, { type NavLang } from "./navigation-client";
 import { AUTH_COOKIE_NAME, getUserFromToken } from "@/lib/auth";
 import { buildAuthRedirectUrl } from "@/lib/auth-redirect";
 
-export default async function Navigation() {
+export default async function Navigation({
+  lang,
+  variant,
+}: {
+  lang?: NavLang;
+  variant?: "default" | "landing";
+} = {}) {
   const cookieStore = await cookies();
   const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
   let isAuthenticated = false;
@@ -30,6 +36,11 @@ export default async function Navigation() {
   }
 
   return (
-    <NavigationClient isAuthenticated={isAuthenticated} loginUrl={loginUrl} />
+    <NavigationClient
+      isAuthenticated={isAuthenticated}
+      loginUrl={loginUrl}
+      lang={lang}
+      variant={variant}
+    />
   );
 }
