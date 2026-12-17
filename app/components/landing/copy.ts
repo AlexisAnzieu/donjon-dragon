@@ -1,11 +1,17 @@
 export type Lang = "fr" | "en";
 
+export const LANG_COOKIE_NAME = "lang";
+
 export function pickLang(
   query: string | string[] | undefined,
-  acceptLanguage: string | null
+  acceptLanguage: string | null,
+  saved?: string
 ): Lang {
   if (query === "fr" || query === "en") {
     return query;
+  }
+  if (saved === "fr" || saved === "en") {
+    return saved;
   }
   if (!acceptLanguage) {
     return "fr";

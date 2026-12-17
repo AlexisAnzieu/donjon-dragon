@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errors } from "jose";
 import { AUTH_COOKIE_NAME, getUserFromToken } from "./lib/auth";
+import { LANG_COOKIE_NAME } from "./app/components/landing/copy";
 
 const PROTECTED_PATHS = ["/dashboard"];
 
@@ -11,7 +12,23 @@ function isProtectedPath(pathname: string) {
 }
 
 export async function middleware(req: NextRequest) {
-  const { pathname, search } = req.nextUrl;
+  const { pathname, search, searchParams } = req.nextUrl;
+
+  if (pathname === "/") {
+    const response = NextResponse.next();
+    const lang = searchParams.get("lang");
+    if (
+      (lang === "fr" || lang === "en") &&
+      req.cookies.get(LANG_COOKIE_NAME)?.value !== lang
+    ) {
+      response.cookies.set(LANG_COOKIE_NAME, lang, {
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+        sameSite: "lax",
+      });
+    }
+    return response;
+  }
 
   if (!isProtectedPath(pathname)) {
     return NextResponse.next();
@@ -38,5 +55,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard", "/dashboard/:path*"],
+  matcher: ["/", "/dashboard", "/dashboard/:path*"],
 };

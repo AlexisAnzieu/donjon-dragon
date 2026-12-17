@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Grenze, Alegreya_Sans } from "next/font/google";
 import {
   GiTreasureMap,
@@ -17,7 +17,12 @@ import { FaGithub } from "react-icons/fa";
 import Navigation from "./components/Navigation";
 import Footer from "./components/Footer";
 import BoardIllustration from "./components/landing/BoardIllustration";
-import { copy, pickLang, type Lang } from "./components/landing/copy";
+import {
+  copy,
+  LANG_COOKIE_NAME,
+  pickLang,
+  type Lang,
+} from "./components/landing/copy";
 import { buildAuthRedirectUrl } from "@/lib/auth-redirect";
 
 const display = Grenze({
@@ -79,7 +84,12 @@ type PageProps = {
 async function resolveLang(searchParams: PageProps["searchParams"]) {
   const { lang } = await searchParams;
   const headerList = await headers();
-  return pickLang(lang, headerList.get("accept-language"));
+  const cookieStore = await cookies();
+  return pickLang(
+    lang,
+    headerList.get("accept-language"),
+    cookieStore.get(LANG_COOKIE_NAME)?.value
+  );
 }
 
 export async function generateMetadata({
